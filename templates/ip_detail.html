@@ -11,41 +11,47 @@
     <!-- Leaflet CSS for Map -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <!-- Custom Stylesheet -->
+    <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Custom CSS -->
     <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+    <style>
+        .timeline-trail-item {
+            border-left-color: var(--border-cyber) !important;
+        }
+        .timeline-item-body {
+            background-color: #060810;
+            border: 1px solid var(--border-cyber);
+            border-radius: 4px;
+        }
+    </style>
 </head>
-<body>
+<body class="content-scroll py-4 px-md-5">
     <div class="glow-container"></div>
     
-    <!-- Navigation / Header -->
-    <header class="navbar navbar-dark bg-cyber-dark p-3 border-bottom border-cyber">
-        <div class="container-fluid">
-            <span class="navbar-brand mb-0 h1 logo-glow">
-                <i class="fa-solid fa-spider text-cyber-green me-2"></i>GHOSTTRAP // PROFILE REPORT
-            </span>
-            <a href="/" class="btn btn-sm btn-cyber"><i class="fa-solid fa-chevron-left me-1"></i>RETURN TO MONITOR</a>
-        </div>
+    <!-- Top Nav Header -->
+    <header class="topbar border border-cyber px-4 py-3 mb-4 rounded d-flex align-items-center justify-content-between">
+        <span class="logo-glow fs-5">
+            <i class="fa-solid fa-user-shield text-cyber-cyan me-2"></i>FORENSIC INTEL REPORT
+        </span>
+        <a href="/" class="btn btn-sm btn-cyber"><i class="fa-solid fa-chevron-left me-1"></i>BACK TO SOC MONITOR</a>
     </header>
 
-    <main class="container py-4 px-md-5">
+    <main class="container-fluid p-0">
         <div class="row g-4 mb-4">
-            <!-- Profile Info Panel -->
+            <!-- IP Reputation Scorecard -->
             <div class="col-lg-6">
-                <div class="cyber-panel h-100">
-                    <div class="panel-header border-bottom border-cyber pb-3 mb-3 d-flex justify-content-between align-items-center">
-                        <h2 class="panel-title text-cyber-red">
-                            <i class="fa-solid fa-skull me-2"></i>INTRUDER PROFILE: {{ profile.ip }}
-                        </h2>
-                        <span class="badge {% if profile.threat_score >= 100 %}bg-cyber-danger{% elif profile.threat_score >= 50 %}bg-cyber-orange{% else %}bg-cyber-yellow{% endif %}">
-                            Threat Level: {{ profile.threat_score }}
+                <div class="soc-panel h-100">
+                    <div class="panel-header border-bottom border-cyber pb-2 mb-3 d-flex justify-content-between align-items-center">
+                        <h2 class="text-cyber-red"><i class="fa-solid fa-skull me-2"></i>REPUTATION SCORECARD: {{ profile.ip }}</h2>
+                        <span class="badge {% if profile.threat_score >= 100 %}badge-critical{% elif profile.threat_score >= 50 %}badge-high{% else %}badge-medium{% endif %} p-2">
+                            Threat score: {{ profile.threat_score }} pts
                         </span>
                     </div>
                     <div class="panel-body">
-                        <table class="table table-cyber align-middle">
+                        <table class="table table-soc">
                             <tbody>
                                 <tr>
-                                    <td class="text-cyber-cyan fw-bold" style="width: 35%;">Country</td>
+                                    <td class="text-cyber-cyan fw-bold" style="width: 35%;">Country Origin</td>
                                     <td>
                                         <span class="badge bg-cyber-dark border border-cyber me-2">
                                             {{ profile.country_code }}
@@ -54,50 +60,50 @@
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td class="text-cyber-cyan fw-bold">City / Location</td>
+                                    <td class="text-cyber-cyan fw-bold">Coordinates / City</td>
                                     <td>{{ profile.city }} (Lat: {{ profile.latitude }}, Lon: {{ profile.longitude }})</td>
                                 </tr>
                                 <tr>
-                                    <td class="text-cyber-cyan fw-bold">ISP</td>
+                                    <td class="text-cyber-cyan fw-bold">Network ISP</td>
                                     <td>{{ profile.isp }}</td>
                                 </tr>
                                 <tr>
-                                    <td class="text-cyber-cyan fw-bold">ASN Organization</td>
-                                    <td>{{ profile.asn }}</td>
+                                    <td class="text-cyber-cyan fw-bold">Autonomous System</td>
+                                    <td class="font-monospace fs-7">{{ profile.asn }}</td>
                                 </tr>
                                 <tr>
-                                    <td class="text-cyber-cyan fw-bold">Reverse DNS</td>
-                                    <td>{{ profile.reverse_dns }}</td>
+                                    <td class="text-cyber-cyan fw-bold">Reverse DNS Mapping</td>
+                                    <td class="font-monospace fs-7 text-muted">{{ profile.reverse_dns }}</td>
                                 </tr>
                                 <tr>
-                                    <td class="text-cyber-cyan fw-bold">First Seen</td>
-                                    <td class="text-cyber-green">{{ profile.first_seen }}</td>
+                                    <td class="text-cyber-cyan fw-bold">First Seen UTC</td>
+                                    <td class="text-cyber-green font-monospace">{{ profile.first_seen }}</td>
                                 </tr>
                                 <tr>
-                                    <td class="text-cyber-cyan fw-bold">Last Seen</td>
-                                    <td class="text-cyber-green">{{ profile.last_seen }}</td>
+                                    <td class="text-cyber-cyan fw-bold">Last Active UTC</td>
+                                    <td class="text-cyber-green font-monospace">{{ profile.last_seen }}</td>
                                 </tr>
                                 <tr>
-                                    <td class="text-cyber-cyan fw-bold">Status</td>
+                                    <td class="text-cyber-cyan fw-bold">Firewall State</td>
                                     <td>
                                         {% if blacklisted %}
-                                            <span class="badge bg-cyber-danger" id="status-badge"><i class="fa-solid fa-ban me-1"></i>BLACKLISTED</span>
+                                            <span class="badge badge-critical"><i class="fa-solid fa-ban me-1"></i>BANNED HOST</span>
                                         {% else %}
-                                            <span class="badge bg-cyber-green" id="status-badge"><i class="fa-solid fa-shield me-1"></i>MONITORED</span>
+                                            <span class="badge badge-low"><i class="fa-solid fa-shield me-1"></i>MONITORED</span>
                                         {% endif %}
                                     </td>
                                 </tr>
                             </tbody>
                         </table>
                         
-                        <div class="d-flex gap-3 mt-4">
+                        <div class="mt-4">
                             {% if blacklisted %}
-                                <button class="btn btn-cyber-success w-100" id="btn-toggle-blacklist" onclick="toggleBlacklist('{{ profile.ip }}', true)">
-                                    <i class="fa-solid fa-shield-halved me-2"></i>UNBAN IP ADDRESS
+                                <button class="btn btn-cyber-success w-100 py-2" onclick="toggleBlacklist('{{ profile.ip }}', true)">
+                                    <i class="fa-solid fa-shield-halved me-2"></i>REMOVE HOST FIREWALL BAN
                                 </button>
                             {% else %}
-                                <button class="btn btn-cyber-danger w-100" id="btn-toggle-blacklist" onclick="toggleBlacklist('{{ profile.ip }}', false)">
-                                    <i class="fa-solid fa-ban me-2"></i>BAN IP ADDRESS
+                                <button class="btn btn-cyber-danger w-100 py-2" onclick="toggleBlacklist('{{ profile.ip }}', false)">
+                                    <i class="fa-solid fa-ban me-2"></i>APPLY HOST FIREWALL BAN
                                 </button>
                             {% endif %}
                         </div>
@@ -105,70 +111,68 @@
                 </div>
             </div>
 
-            <!-- Interactive Map Panel -->
+            <!-- Spatial Geolocation Mapping -->
             <div class="col-lg-6">
-                <div class="cyber-panel h-100">
-                    <div class="panel-header border-bottom border-cyber pb-3 mb-3">
-                        <h2 class="panel-title"><i class="fa-solid fa-map-location-dot me-2 text-cyber-cyan"></i>GEOLOCATION MAPPING</h2>
+                <div class="soc-panel h-100">
+                    <div class="panel-header border-bottom border-cyber pb-2 mb-3">
+                        <h2><i class="fa-solid fa-earth-americas me-2 text-cyber-cyan"></i>SPATIAL ATTACK RESOLUTION</h2>
                     </div>
                     <div class="panel-body">
-                        <div id="attacker-map" style="height: 350px; border-radius: 6px; border: 1px solid #00ffc4; box-shadow: 0 0 10px rgba(0, 255, 196, 0.15);"></div>
+                        <div id="attacker-profile-map" style="height: 380px; border-radius: 6px; border: 1px solid var(--border-cyber);"></div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Activity Timeline -->
+        <!-- Forensics Activity Timeline -->
         <div class="row">
             <div class="col-12">
-                <div class="cyber-panel">
-                    <div class="panel-header border-bottom border-cyber pb-3 mb-3">
-                        <h2 class="panel-title"><i class="fa-solid fa-clock-rotate-left me-2 text-cyber-green"></i>LOGGED INTRUSION TIMELINE</h2>
+                <div class="soc-panel">
+                    <div class="panel-header border-bottom border-cyber pb-2 mb-3">
+                        <h2><i class="fa-solid fa-timeline me-2 text-cyber-green"></i>CHRONOLOGICAL FORENSIC TIMELINE</h2>
                     </div>
                     <div class="panel-body">
                         {% if not timeline %}
                             <div class="text-center py-5 text-muted">
-                                <i class="fa-solid fa-database me-2"></i>No actions recorded for this IP address.
+                                <i class="fa-solid fa-database me-2"></i>No threat logs recorded for this host.
                             </div>
                         {% else %}
-                            <div class="timeline-container">
+                            <div class="timeline-trail">
                                 {% for event in timeline %}
-                                    <div class="timeline-item border-start border-cyber ps-4 pb-4 position-relative">
-                                        <!-- Bullet Indicator -->
-                                        <div class="timeline-dot {% if event.protocol == 'SSH' %}bg-cyber-red{% else %}bg-cyber-cyan{% endif %} position-absolute"></div>
+                                    <div class="timeline-trail-item">
+                                        <div class="timeline-trail-dot {% if event.protocol == 'SSH' %}bg-cyber-red{% else %}bg-cyber-cyan{% endif %}"></div>
                                         
-                                        <!-- Content Block -->
-                                        <div class="timeline-content p-3 cyber-border rounded bg-cyber-darker">
+                                        <div class="timeline-item-body p-3">
                                             <div class="d-flex justify-content-between align-items-center mb-2">
-                                                <span class="badge {% if event.protocol == 'SSH' %}bg-cyber-red{% else %}bg-cyber-cyan{% endif %}">
+                                                <span class="badge {% if event.protocol == 'SSH' %}badge-high{% else %}badge-low{% endif %} p-1 px-2">
                                                     {{ event.protocol }} (Port: {{ event.port }})
                                                 </span>
                                                 <span class="text-cyber-green font-monospace fs-7">{{ event.timestamp }}</span>
                                             </div>
                                             
                                             {% if event.protocol == 'SSH' %}
-                                                <p class="mb-1">
-                                                    <span class="text-muted">Username tried:</span> <strong class="text-cyber-cyan">{{ event.detail1 }}</strong>
-                                                </p>
-                                                <p class="mb-1">
-                                                    <span class="text-muted">Password tried:</span> <strong class="text-cyber-orange">{{ event.detail2 }}</strong>
-                                                </p>
-                                                <p class="mb-0 fs-7 text-muted">
-                                                    <span class="fw-bold">Client SSH Software:</span> {{ event.metadata }}
-                                                </p>
+                                                <div class="font-monospace fs-7">
+                                                    <span class="text-muted">Username target:</span> <strong class="text-white">{{ event.detail1 }}</strong>
+                                                </div>
+                                                <div class="font-monospace fs-7">
+                                                    <span class="text-muted">Credential tried:</span> <strong class="text-cyber-orange">{{ event.detail2 }}</strong>
+                                                </div>
+                                                <div class="font-monospace fs-8 text-muted mt-2">
+                                                    <b>Negotiated client handshake:</b> {{ event.metadata }}
+                                                </div>
                                             {% else %}
-                                                <p class="mb-1">
+                                                <div class="font-monospace fs-7">
                                                     <span class="text-muted">Request Method:</span> <strong class="text-cyber-cyan">{{ event.detail1 }}</strong>
                                                     {% if event.is_probe %}
-                                                        <span class="badge bg-cyber-orange ms-2">Scanner Probe</span>
+                                                        <span class="badge badge-high ms-2">PROBE</span>
                                                     {% endif %}
-                                                </p>
-                                                <p class="mb-1">
-                                                    <span class="text-muted">Path requested:</span> <strong class="text-cyber-orange font-monospace">{{ event.detail2 }}</strong>
-                                                </p>
-                                                <p class="mb-0 fs-7 text-muted">
-                                                    <span class="fw-bold">User-Agent:</span> {{ event.metadata }}
-                                                </p>
+                                                </div>
+                                                <div class="font-monospace fs-7">
+                                                    <span class="text-muted">Target Path:</span> <strong class="text-cyber-orange">{{ event.detail2 }}</strong>
+                                                </div>
+                                                <div class="font-monospace fs-8 text-muted mt-2">
+                                                    <b>User-Agent string:</b> {{ event.metadata }}
+                                                </div>
                                             {% endif %}
                                         </div>
                                     </div>
@@ -181,65 +185,55 @@
         </div>
     </main>
 
-    <!-- Footer -->
-    <footer class="footer mt-5 py-4 border-top border-cyber text-center bg-cyber-dark text-muted">
-        <div class="container">
-            <span class="text-cyber-cyan">&copy; 2026 GHOSTTRAP // Threat Intel Decoy Platform. Monitoring Active.</span>
-        </div>
-    </footer>
-
     <!-- Leaflet JS CDN -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
-        // Init Leaflet map if coordinates exist
         const lat = parseFloat("{{ profile.latitude }}");
         const lon = parseFloat("{{ profile.longitude }}");
         const ip = "{{ profile.ip }}";
         const city = "{{ profile.city }}";
         const country = "{{ profile.country }}";
 
-        const map = L.map('attacker-map').setView([lat, lon], 5);
+        const map = L.map('attacker-profile-map').setView([lat, lon], 5);
 
         // Load Dark Matter tiles
         L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
             subdomains: 'abcd',
             maxZoom: 20
         }).addTo(map);
 
-        // Circular glow pulsing marker
-        const circleMarker = L.circleMarker([lat, lon], {
-            color: '#ff0055',
-            fillColor: '#ff0055',
+        // Pulse dot marker
+        const circle = L.circleMarker([lat, lon], {
+            color: '#ef4444',
+            fillColor: '#ef4444',
             fillOpacity: 0.5,
             radius: 8
         }).addTo(map);
 
-        circleMarker.bindPopup(`<b>${ip}</b><br>${city}, ${country}`).openPopup();
+        circle.bindPopup(`<b>${ip}</b><br>${city}, ${country}`).openPopup();
 
-        // Blacklist action function
         function toggleBlacklist(ip, currentlyBlocked) {
             const method = currentlyBlocked ? 'DELETE' : 'POST';
-            const actionText = currentlyBlocked ? 'unban' : 'ban';
+            const msg = currentlyBlocked ? `Unban IP ${ip}?` : `Ban IP ${ip}?`;
+            if (!confirm(msg)) return;
             
-            if (confirm(`Are you sure you want to ${actionText} IP: ${ip}?`)) {
-                fetch('/api/blacklist', {
-                    method: method,
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ ip: ip, reason: 'Manually toggled from profile details' })
-                })
-                .then(res => res.json())
-                .then(data => {
-                    if (data.success) {
-                        location.reload();
-                    } else {
-                        alert('Error updating blacklist status: ' + (data.error || 'unknown'));
-                    }
-                })
-                .catch(err => {
-                    alert('Request failed: ' + err);
-                });
-            }
+            fetch('/api/blacklist', {
+                method: method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ip: ip, reason: 'Manually toggled from profile' })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload();
+                } else {
+                    alert('Error updating blacklist status.');
+                }
+            })
+            .catch(err => {
+                alert('Request failed: ' + err);
+            });
         }
     </script>
 </body>

@@ -34,3 +34,13 @@ ghosttrap.log
 .ghosttrap_ssh.key
 .idea/
 .vscode/
+
+# Verification & Forensic timelines
+walkthrough.md
+task.md
+implementation_plan.md
+verify_*.py
+scratch/
+debug/
+temp/
+

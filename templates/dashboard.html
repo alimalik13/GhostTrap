@@ -3,297 +3,658 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GhostTrap // Cybersecurity Honeypot Platform</title>
+    <title>GhostTrap // Security Operations Center</title>
     <!-- Bootstrap CSS CDN -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- FontAwesome for Icons -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+    <!-- Leaflet CSS for Map -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <!-- Custom Cyberpunk Stylesheet -->
+    <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Custom Cyberpunk/Enterprise Stylesheet -->
     <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
 </head>
 <body>
     <div class="glow-container"></div>
     
-    <!-- Navigation / Header -->
-    <header class="navbar navbar-dark sticky-top bg-cyber-dark p-3 border-bottom border-cyber">
-        <div class="container-fluid">
-            <span class="navbar-brand mb-0 h1 logo-glow">
-                <i class="fa-solid fa-spider text-cyber-green me-2"></i>GHOSTTRAP <span class="version-badge">v1.0.0</span>
-            </span>
-            <div class="d-flex align-items-center gap-3">
-                <div class="status-indicator">
-                    <span class="status-dot online"></span>
-                    <span class="status-text">SSH Decoy (Port: {{ ssh_port }})</span>
-                </div>
-                <div class="status-indicator me-3">
-                    <span class="status-dot online"></span>
-                    <span class="status-text">HTTP Decoy (Port: {{ http_port }})</span>
-                </div>
-                <span class="text-cyber-green fw-bold timer-glow" id="live-clock">00:00:00 UTC</span>
-            </div>
-        </div>
-    </header>
-
-    <main class="container-fluid py-4 px-md-5">
-        <!-- Summary Cards Row -->
-        <div class="row g-4 mb-4">
-            <div class="col-md-3">
-                <div class="cyber-card hover-glow">
-                    <div class="card-header-icon text-cyber-red">
-                        <i class="fa-solid fa-radiation"></i>
-                    </div>
-                    <div class="card-content">
-                        <h3>TOTAL ATTACKS</h3>
-                        <p class="counter-val" id="stat-total-attacks">0</p>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="cyber-card hover-glow">
-                    <div class="card-header-icon text-cyber-cyan">
-                        <i class="fa-solid fa-mask"></i>
-                    </div>
-                    <div class="card-content">
-                        <h3>UNIQUE ATTACKERS</h3>
-                        <p class="counter-val" id="stat-unique-ips">0</p>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="cyber-card hover-glow">
-                    <div class="card-header-icon text-cyber-green">
-                        <i class="fa-solid fa-globe"></i>
-                    </div>
-                    <div class="card-content">
-                        <h3>TOP COUNTRY</h3>
-                        <p class="counter-val fs-3 mt-2" id="stat-top-country">-</p>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="cyber-card hover-glow">
-                    <div class="card-header-icon text-cyber-orange">
-                        <i class="fa-solid fa-shield-halved"></i>
-                    </div>
-                    <div class="card-content">
-                        <h3>BLACKLISTED</h3>
-                        <p class="counter-val" id="stat-blacklisted">0</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Charts Row -->
-        <div class="row g-4 mb-4">
-            <div class="col-lg-8">
-                <div class="cyber-panel h-100">
-                    <div class="panel-header border-bottom border-cyber pb-3 mb-3 d-flex justify-content-between align-items-center">
-                        <h2 class="panel-title"><i class="fa-solid fa-chart-line me-2 text-cyber-cyan"></i>ATTACK TIMELINE (HOURLY)</h2>
-                        <span class="badge bg-cyber-dark text-cyber-cyan border border-cyber">Real-time telemetry</span>
-                    </div>
-                    <div class="panel-body chart-container" style="position: relative; height: 300px;">
-                        <canvas id="attackTimelineChart"></canvas>
-                    </div>
-                </div>
-            </div>
-            <div class="col-lg-4">
-                <div class="cyber-panel h-100">
-                    <div class="panel-header border-bottom border-cyber pb-3 mb-3">
-                        <h2 class="panel-title"><i class="fa-solid fa-chart-pie me-2 text-cyber-green"></i>PROTOCOL BREAKDOWN</h2>
-                    </div>
-                    <div class="panel-body chart-container" style="position: relative; height: 300px; display: flex; justify-content: center; align-items: center;">
-                        <canvas id="protocolChart"></canvas>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Live Feed and Map Row -->
-        <div class="row g-4 mb-4">
-            <!-- Live Feed -->
-            <div class="col-lg-8">
-                <div class="cyber-panel h-100">
-                    <div class="panel-header border-bottom border-cyber pb-3 mb-3 d-flex justify-content-between align-items-center">
-                        <h2 class="panel-title"><i class="fa-solid fa-bolt me-2 text-cyber-red blink"></i>LIVE ATTACK STREAM</h2>
-                        <div class="d-flex gap-2">
-                            <a href="/api/attacks/export/csv" class="btn btn-sm btn-cyber"><i class="fa-solid fa-file-csv me-1"></i>CSV</a>
-                            <a href="/api/attacks/export/json" class="btn btn-sm btn-cyber"><i class="fa-solid fa-file-code me-1"></i>JSON</a>
-                        </div>
-                    </div>
-                    <div class="panel-body table-responsive" style="max-height: 400px; overflow-y: auto;">
-                        <table class="table table-cyber align-middle">
-                            <thead>
-                                <tr>
-                                    <th>TIME</th>
-                                    <th>PROTOCOL</th>
-                                    <th>SOURCE IP</th>
-                                    <th>COUNTRY</th>
-                                    <th>ATTACK TELEMETRY</th>
-                                    <th>PORT</th>
-                                    <th class="text-end">ACTIONS</th>
-                                </tr>
-                            </thead>
-                            <tbody id="live-attack-rows">
-                                <!-- Appended dynamically via SSE / Javascript -->
-                                <tr id="no-attacks-placeholder">
-                                    <td colspan="7" class="text-center py-5 text-muted">
-                                        <i class="fa-solid fa-circle-notch fa-spin me-2"></i>Waiting for incoming traffic on ports {{ ssh_port }} and {{ http_port }}...
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Top threats list -->
-            <div class="col-lg-4">
-                <div class="cyber-panel h-100">
-                    <div class="panel-header border-bottom border-cyber pb-3 mb-3">
-                        <h2 class="panel-title"><i class="fa-solid fa-skull-crossbones me-2 text-cyber-orange"></i>TOP THREAT IP PROFILES</h2>
-                    </div>
-                    <div class="panel-body" style="max-height: 400px; overflow-y: auto;">
-                        <ul class="list-group list-group-cyber" id="top-threat-list">
-                            <!-- Populated dynamically -->
-                            <li class="list-group-item text-center text-muted">Loading profiles...</li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Details Row (Top Usernames, Passwords, Endpoints) -->
-        <div class="row g-4 mb-4">
-            <!-- Top Usernames -->
-            <div class="col-md-4">
-                <div class="cyber-panel">
-                    <div class="panel-header border-bottom border-cyber pb-3 mb-3">
-                        <h2 class="panel-title"><i class="fa-solid fa-user-secret me-2 text-cyber-green"></i>TOP ATTEMPTED USERNAME BANNER</h2>
-                    </div>
-                    <div class="panel-body" style="height: 320px; overflow-y: auto;">
-                        <table class="table table-cyber align-middle table-sm">
-                            <thead>
-                                <tr>
-                                    <th>USERNAME</th>
-                                    <th class="text-end">ATTEMPTS</th>
-                                </tr>
-                            </thead>
-                            <tbody id="top-usernames-rows">
-                                <tr><td colspan="2" class="text-center text-muted">No SSH logs yet.</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-            <!-- Top Passwords -->
-            <div class="col-md-4">
-                <div class="cyber-panel">
-                    <div class="panel-header border-bottom border-cyber pb-3 mb-3">
-                        <h2 class="panel-title"><i class="fa-solid fa-key me-2 text-cyber-red"></i>TOP ATTEMPTED PASSWORDS</h2>
-                    </div>
-                    <div class="panel-body" style="height: 320px; overflow-y: auto;">
-                        <table class="table table-cyber align-middle table-sm">
-                            <thead>
-                                <tr>
-                                    <th>PASSWORD</th>
-                                    <th class="text-end">ATTEMPTS</th>
-                                </tr>
-                            </thead>
-                            <tbody id="top-passwords-rows">
-                                <tr><td colspan="2" class="text-center text-muted">No SSH credentials yet.</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-            <!-- Top HTTP Endpoints -->
-            <div class="col-md-4">
-                <div class="cyber-panel">
-                    <div class="panel-header border-bottom border-cyber pb-3 mb-3">
-                        <h2 class="panel-title"><i class="fa-solid fa-spider me-2 text-cyber-orange"></i>TOP TARGETED ENDPOINTS</h2>
-                    </div>
-                    <div class="panel-body" style="height: 320px; overflow-y: auto;">
-                        <table class="table table-cyber align-middle table-sm">
-                            <thead>
-                                <tr>
-                                    <th>PATH</th>
-                                    <th class="text-end">HITS</th>
-                                </tr>
-                            </thead>
-                            <tbody id="top-paths-rows">
-                                <tr><td colspan="2" class="text-center text-muted">No HTTP probes yet.</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- IP Blacklist Row -->
-        <div class="row g-4">
-            <div class="col-lg-6">
-                <div class="cyber-panel">
-                    <div class="panel-header border-bottom border-cyber pb-3 mb-3">
-                        <h2 class="panel-title"><i class="fa-solid fa-ban me-2 text-cyber-orange"></i>IP BLACKLIST CONTROL PANEL</h2>
-                    </div>
-                    <div class="panel-body">
-                        <form id="blacklist-form" class="row g-3 align-items-end mb-4">
-                            <div class="col-md-6">
-                                <label for="blacklist-ip" class="form-label text-cyber-cyan">IP Address to Block</label>
-                                <input type="text" class="form-control cyber-input" id="blacklist-ip" placeholder="e.g. 192.168.1.50" required>
-                            </div>
-                            <div class="col-md-4">
-                                <label for="blacklist-reason" class="form-label text-cyber-cyan">Reason</label>
-                                <input type="text" class="form-control cyber-input" id="blacklist-reason" placeholder="Suspicious SSH probes">
-                            </div>
-                            <div class="col-md-2">
-                                <button type="submit" class="btn btn-cyber-danger w-100">BLOCK</button>
-                            </div>
-                        </form>
-                        <div id="blacklist-success-alert" class="alert alert-cyber-success d-none mb-3">IP blocked successfully!</div>
-                        <div id="blacklist-error-alert" class="alert alert-cyber-danger d-none mb-3">Error blocking IP address.</div>
-                    </div>
-                </div>
+    <div class="app-layout">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar border-end border-cyber" id="app-sidebar">
+            <div class="sidebar-brand border-bottom border-cyber p-3">
+                <span class="brand-text">
+                    <i class="fa-solid fa-shield-halved text-cyber-cyan me-2"></i>GHOSTTRAP
+                </span>
+                <button class="btn sidebar-toggle-btn d-md-none text-muted" onclick="toggleSidebar()">
+                    <i class="fa-solid fa-angles-left"></i>
+                </button>
             </div>
             
-            <div class="col-lg-6">
-                <div class="cyber-panel">
-                    <div class="panel-header border-bottom border-cyber pb-3 mb-3">
-                        <h2 class="panel-title"><i class="fa-solid fa-shield me-2 text-cyber-green"></i>ACTIVE IP BLOCKLIST</h2>
+            <nav class="sidebar-nav p-3">
+                <ul class="nav flex-column gap-2">
+                    <li class="nav-item">
+                        <a href="#dashboard" class="nav-link active" onclick="switchSection('dashboard', this)">
+                            <i class="fa-solid fa-chart-line"></i><span>Dashboard</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#live-events" class="nav-link" onclick="switchSection('live-events', this)">
+                            <i class="fa-solid fa-terminal"></i><span>Live Events</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#threat-intel" class="nav-link" onclick="switchSection('threat-intel', this)">
+                            <i class="fa-solid fa-shield-virus"></i><span>Threat Intel</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#attack-sessions" class="nav-link" onclick="switchSection('attack-sessions', this)">
+                            <i class="fa-solid fa-users-viewfinder"></i><span>Attack Sessions</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#geolocation" class="nav-link" onclick="switchSection('geolocation', this)">
+                            <i class="fa-solid fa-earth-americas"></i><span>Geolocation</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#search-hunt" class="nav-link" onclick="switchSection('search-hunt', this)">
+                            <i class="fa-solid fa-crosshairs"></i><span>Search / Hunt</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#blacklist" class="nav-link" onclick="switchSection('blacklist', this)">
+                            <i class="fa-solid fa-user-slash"></i><span>Blacklist</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#reports" class="nav-link" onclick="switchSection('reports', this)">
+                            <i class="fa-solid fa-file-invoice"></i><span>Reports</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#configuration" class="nav-link" onclick="switchSection('configuration', this)">
+                            <i class="fa-solid fa-gears"></i><span>Configuration</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            
+            <div class="sidebar-footer p-3 border-top border-cyber text-center">
+                <span class="fs-7 text-muted">Core Engine Active</span>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <div class="workspace">
+            <!-- Top Operational Header -->
+            <header class="topbar border-bottom border-cyber px-4 py-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
+                <div class="d-flex align-items-center gap-3">
+                    <button class="btn sidebar-toggle-btn text-muted me-2" onclick="toggleSidebar()">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <!-- Services indicators -->
+                    <div class="status-indicator">
+                        <span class="status-dot online"></span>
+                        <span class="status-text font-monospace fs-7">SSH:{{ ssh_port }}</span>
                     </div>
-                    <div class="panel-body" style="max-height: 200px; overflow-y: auto;">
-                        <table class="table table-cyber align-middle table-sm">
-                            <thead>
-                                <tr>
-                                    <th>IP ADDRESS</th>
-                                    <th>REASON</th>
-                                    <th>BLOCKED AT</th>
-                                    <th class="text-end">ACTION</th>
-                                </tr>
-                            </thead>
-                            <tbody id="blacklist-rows">
-                                <!-- Populated dynamically -->
-                                <tr id="no-blacklist-placeholder"><td colspan="4" class="text-center text-muted">No IPs currently blacklisted.</td></tr>
-                            </tbody>
-                        </table>
+                    <div class="status-indicator">
+                        <span class="status-dot online"></span>
+                        <span class="status-text font-monospace fs-7">HTTP:{{ http_port }}</span>
                     </div>
                 </div>
+                
+                <!-- Real-time Threat Ticker -->
+                <div class="threat-ticker-wrapper flex-grow-1 mx-3 d-none d-lg-block border border-cyber">
+                    <div class="threat-ticker" id="threat-ticker">
+                        <span class="ticker-item"><i class="fa-solid fa-circle-info text-cyber-cyan me-1"></i>Initializing forensic monitor logs...</span>
+                    </div>
+                </div>
+                
+                <div class="d-flex align-items-center gap-3">
+                    <span class="text-cyber-cyan font-monospace fw-bold timer-glow" id="live-clock">00:00:00 UTC</span>
+                </div>
+            </header>
+
+            <!-- Scrollable Content Screen -->
+            <div class="content-scroll container-fluid py-4 px-md-5">
+                
+                <!-- SECTION 1: DASHBOARD (OVERVIEW) -->
+                <section class="dashboard-section active" id="sec-dashboard">
+                    <!-- Metrics Grid -->
+                    <div class="row g-4 mb-4">
+                        <div class="col-md-2 col-sm-4">
+                            <div class="soc-kpi-card">
+                                <h3>ATTACKS/MIN</h3>
+                                <p class="metric-val" id="kpi-velocity">0.0</p>
+                                <span class="trend text-cyber-cyan"><i class="fa-solid fa-wave-square me-1"></i>Velocity</span>
+                            </div>
+                        </div>
+                        <div class="col-md-2 col-sm-4">
+                            <div class="soc-kpi-card">
+                                <h3>NEW ACTORS</h3>
+                                <p class="metric-val" id="kpi-new-actors">0</p>
+                                <span class="trend text-cyber-green"><i class="fa-solid fa-user-plus me-1"></i>Profiles</span>
+                            </div>
+                        </div>
+                        <div class="col-md-2 col-sm-4">
+                            <div class="soc-kpi-card">
+                                <h3>PROBE SEVERITY</h3>
+                                <p class="metric-val text-cyber-red" id="kpi-severity">CRIT</p>
+                                <span class="trend text-cyber-red"><i class="fa-solid fa-triangle-exclamation me-1"></i>High risk</span>
+                            </div>
+                        </div>
+                        <div class="col-md-2 col-sm-4">
+                            <div class="soc-kpi-card">
+                                <h3>ACTIVE ATTACKS</h3>
+                                <p class="metric-val" id="kpi-total-attacks">0</p>
+                                <span class="trend text-cyber-cyan"><i class="fa-solid fa-skull me-1"></i>Log count</span>
+                            </div>
+                        </div>
+                        <div class="col-md-2 col-sm-4">
+                            <div class="soc-kpi-card">
+                                <h3>BLACKLISTED</h3>
+                                <p class="metric-val" id="kpi-blacklist-count">0</p>
+                                <span class="trend text-cyber-orange"><i class="fa-solid fa-shield-halved me-1"></i>Blocked IPs</span>
+                            </div>
+                        </div>
+                        <div class="col-md-2 col-sm-4">
+                            <div class="soc-kpi-card">
+                                <h3>MOST TARGETED</h3>
+                                <p class="metric-val fs-6 mt-3 font-monospace" id="kpi-top-service">SSH</p>
+                                <span class="trend text-cyber-orange"><i class="fa-solid fa-server me-1"></i>Service</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Analytical Graphics -->
+                    <div class="row g-4 mb-4">
+                        <div class="col-lg-8">
+                            <div class="soc-panel">
+                                <div class="panel-header mb-3 border-bottom border-cyber pb-2">
+                                    <h2><i class="fa-solid fa-chart-area me-2 text-cyber-cyan"></i>ATTACK ACTIVITY Timeline</h2>
+                                </div>
+                                <div class="panel-body chart-wrapper">
+                                    <div class="skeleton-loader" id="timeline-skeleton"></div>
+                                    <canvas id="dashboardTimelineChart" class="d-none"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-lg-4">
+                            <div class="soc-panel">
+                                <div class="panel-header mb-3 border-bottom border-cyber pb-2">
+                                    <h2><i class="fa-solid fa-compass me-2 text-cyber-green"></i>ATTACKS BY PROTOCOL</h2>
+                                </div>
+                                <div class="panel-body chart-wrapper d-flex align-items-center justify-content-center">
+                                    <div class="skeleton-loader" id="protocol-skeleton"></div>
+                                    <canvas id="dashboardProtocolChart" class="d-none"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Split List Grid -->
+                    <div class="row g-4">
+                        <div class="col-lg-7">
+                            <div class="soc-panel">
+                                <div class="panel-header mb-3 border-bottom border-cyber pb-2 d-flex justify-content-between align-items-center">
+                                    <h2><i class="fa-solid fa-radiation me-2 text-cyber-red blink"></i>CRITICAL INTRUSIONS</h2>
+                                    <button class="btn btn-xs btn-cyber" onclick="switchSection('live-events')">View Feed</button>
+                                </div>
+                                <div class="panel-body table-responsive" style="max-height: 320px;">
+                                    <table class="table table-soc">
+                                        <thead>
+                                            <tr>
+                                                <th>TIME</th>
+                                                <th>PROTOCOL</th>
+                                                <th>IP ADDRESS</th>
+                                                <th>TARGET/DATA</th>
+                                                <th>SEVERITY</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="critical-intrusions-rows">
+                                            <!-- Loader Skeletons -->
+                                            <tr class="skeleton-row"><td></td><td></td><td></td><td></td><td></td></tr>
+                                            <tr class="skeleton-row"><td></td><td></td><td></td><td></td><td></td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-lg-5">
+                            <div class="soc-panel">
+                                <div class="panel-header mb-3 border-bottom border-cyber pb-2">
+                                    <h2><i class="fa-solid fa-ranking-star me-2 text-cyber-orange"></i>TOP COUNTRY ORIGINS</h2>
+                                </div>
+                                <div class="panel-body" style="height: 320px; overflow-y: auto;">
+                                    <ul class="list-group list-group-soc" id="country-leaderboard">
+                                        <li class="skeleton-loader-item"></li>
+                                        <li class="skeleton-loader-item"></li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECTION 2: LIVE EVENTS -->
+                <section class="dashboard-section" id="sec-live-events">
+                    <div class="soc-panel">
+                        <div class="panel-header border-bottom border-cyber pb-3 mb-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
+                            <div>
+                                <h2><i class="fa-solid fa-terminal me-2 text-cyber-cyan blink"></i>LOG STREAM CONSOLE</h2>
+                                <p class="fs-7 text-muted mb-0">Real-time socket data. Click a row to open deep forensics inspect.</p>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <span class="badge bg-cyber-dark text-cyber-cyan border border-cyber p-2" id="stream-status-badge">
+                                    <i class="fa-solid fa-circle-notch fa-spin me-1"></i>STREAM ACTIVE
+                                </span>
+                            </div>
+                        </div>
+                        
+                        <!-- Monospace console layout -->
+                        <div class="panel-body">
+                            <div class="terminal-shell" id="terminal-shell">
+                                <div class="terminal-header d-flex align-items-center justify-content-between px-3 py-2 border-bottom border-cyber">
+                                    <span class="fs-7 text-muted font-monospace"><i class="fa-solid fa-circle text-cyber-red me-1"></i> forensic-logs@ghosttrap:~</span>
+                                    <span class="fs-7 text-muted font-monospace">Lines: <span id="terminal-line-count">0</span></span>
+                                </div>
+                                <div class="terminal-body p-3" id="terminal-feed">
+                                    <div class="terminal-empty-state" id="terminal-empty">
+                                        <i class="fa-solid fa-circle-notch fa-spin me-2"></i>Waiting for TCP socket connections on ports {{ ssh_port }} & {{ http_port }}...
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECTION 3: THREAT INTEL -->
+                <section class="dashboard-section" id="sec-threat-intel">
+                    <div class="row g-4 mb-4">
+                        <div class="col-lg-8">
+                            <div class="soc-panel">
+                                <div class="panel-header mb-3 border-bottom border-cyber pb-2">
+                                    <h2><i class="fa-solid fa-mask me-2 text-cyber-red"></i>ACTOR LEADERBOARD (THREAT SCORES)</h2>
+                                </div>
+                                <div class="panel-body table-responsive" style="max-height: 400px;">
+                                    <table class="table table-soc">
+                                        <thead>
+                                            <tr>
+                                                <th>IP ADDRESS</th>
+                                                <th>LOCATION</th>
+                                                <th>ISP</th>
+                                                <th>THREAT SCORE</th>
+                                                <th>LAST SEEN</th>
+                                                <th class="text-end">ACTIONS</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="intel-actor-rows">
+                                            <tr class="skeleton-row"><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-lg-4">
+                            <div class="soc-panel">
+                                <div class="panel-header mb-3 border-bottom border-cyber pb-2">
+                                    <h2><i class="fa-solid fa-shield-virus me-2 text-cyber-orange"></i>SEVERITY RATINGS</h2>
+                                </div>
+                                <div class="panel-body d-flex justify-content-center align-items-center" style="height: 380px;">
+                                    <canvas id="intelSeverityChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-4">
+                        <div class="col-md-4">
+                            <div class="soc-panel">
+                                <div class="panel-header mb-3 border-bottom border-cyber pb-2">
+                                    <h2><i class="fa-solid fa-user-ninja me-2 text-cyber-cyan"></i>TOP ATTEMPTED USERNAMES</h2>
+                                </div>
+                                <div class="panel-body" style="max-height: 300px; overflow-y: auto;">
+                                    <table class="table table-soc table-sm">
+                                        <thead><tr><th>USERNAME</th><th class="text-end">HITS</th></tr></thead>
+                                        <tbody id="intel-usernames-rows"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="soc-panel">
+                                <div class="panel-header mb-3 border-bottom border-cyber pb-2">
+                                    <h2><i class="fa-solid fa-key me-2 text-cyber-orange"></i>TOP ATTEMPTED PASSWORDS</h2>
+                                </div>
+                                <div class="panel-body" style="max-height: 300px; overflow-y: auto;">
+                                    <table class="table table-soc table-sm">
+                                        <thead><tr><th>PASSWORD</th><th class="text-end">HITS</th></tr></thead>
+                                        <tbody id="intel-passwords-rows"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="soc-panel">
+                                <div class="panel-header mb-3 border-bottom border-cyber pb-2">
+                                    <h2><i class="fa-solid fa-server me-2 text-cyber-green"></i>TOP HTTP TARGET PATHS</h2>
+                                </div>
+                                <div class="panel-body" style="max-height: 300px; overflow-y: auto;">
+                                    <table class="table table-soc table-sm">
+                                        <thead><tr><th>PATH</th><th class="text-end">HITS</th></tr></thead>
+                                        <tbody id="intel-paths-rows"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECTION 4: ATTACK SESSIONS -->
+                <section class="dashboard-section" id="sec-attack-sessions">
+                    <div class="soc-panel">
+                        <div class="panel-header border-bottom border-cyber pb-3 mb-3 d-flex justify-content-between align-items-center">
+                            <div>
+                                <h2><i class="fa-solid fa-users-viewfinder me-2 text-cyber-cyan"></i>ACTOR ACTIVITY GROUPING (SESSIONS)</h2>
+                                <p class="fs-7 text-muted mb-0">Consolidating sequential attacks from duplicate endpoints.</p>
+                            </div>
+                            <span class="badge bg-cyber-dark text-cyber-cyan border border-cyber" id="session-count-badge">0 Sessions</span>
+                        </div>
+                        <div class="panel-body table-responsive">
+                            <table class="table table-soc">
+                                <thead>
+                                    <tr>
+                                        <th>ATTACKER IP</th>
+                                        <th>GEOLOCATION</th>
+                                        <th>ISP / NETWORK</th>
+                                        <th>SSH ATTEMPTS</th>
+                                        <th>HTTP HITS</th>
+                                        <th>THREAT RATING</th>
+                                        <th>SEVERITY</th>
+                                        <th>LAST SEEN</th>
+                                        <th class="text-end">REPORT</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="session-table-rows">
+                                    <tr class="skeleton-row"><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECTION 5: GEOLOCATION MAP -->
+                <section class="dashboard-section" id="sec-geolocation">
+                    <div class="row g-4 h-100">
+                        <div class="col-lg-9">
+                            <div class="soc-panel h-100 p-0" style="position: relative;">
+                                <div class="map-controls-overlay p-3 border border-cyber">
+                                    <h3 class="fs-6 text-cyber-cyan mb-2">INTELLIGENCE MAP CONTROLS</h3>
+                                    <div class="btn-group w-100" role="group">
+                                        <button type="button" class="btn btn-xs btn-cyber active" id="btn-map-markers" onclick="toggleMapMode('markers')">Clusters / Markers</button>
+                                        <button type="button" class="btn btn-xs btn-cyber" id="btn-map-heat" onclick="toggleMapMode('heat')">Heat density</button>
+                                    </div>
+                                    <div class="mt-2 text-muted fs-8">Pulsing lines indicate target flows.</div>
+                                </div>
+                                <div id="soc-world-map" style="height: 600px; border-radius: 6px;"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="col-lg-3">
+                            <div class="soc-panel h-100">
+                                <div class="panel-header border-bottom border-cyber pb-2 mb-3">
+                                    <h2><i class="fa-solid fa-list-check me-2 text-cyber-cyan"></i>GEOLOCATION INTEL</h2>
+                                </div>
+                                <div class="panel-body" style="max-height: 520px; overflow-y: auto;">
+                                    <ul class="list-group list-group-soc" id="geo-location-list">
+                                        <li class="list-group-item text-center text-muted py-5">
+                                            <i class="fa-solid fa-earth-americas text-cyber-cyan fa-spin me-2"></i>Plotting coordinates...
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECTION 6: SEARCH / HUNT -->
+                <section class="dashboard-section" id="sec-search-hunt">
+                    <div class="soc-panel mb-4">
+                        <div class="panel-header border-bottom border-cyber pb-2 mb-3">
+                            <h2><i class="fa-solid fa-crosshairs me-2 text-cyber-red"></i>FORENSIC THREAT HUNTING SEARCH</h2>
+                        </div>
+                        <div class="panel-body">
+                            <form id="forensic-search-form" class="row g-3">
+                                <div class="col-md-5">
+                                    <label class="form-label text-cyber-cyan fs-7">Query Text</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-cyber-dark border-cyber text-muted"><i class="fa-solid fa-magnifying-glass"></i></span>
+                                        <input type="text" class="form-control cyber-input" id="search-query" placeholder="Search IP, username, password, paths, country...">
+                                    </div>
+                                </div>
+                                <div class="col-md-2 col-sm-6">
+                                    <label class="form-label text-cyber-cyan fs-7">Protocol</label>
+                                    <select class="form-select cyber-input" id="search-protocol">
+                                        <option value="all">ALL SERVICES</option>
+                                        <option value="ssh">SSH HONEYPOT</option>
+                                        <option value="http">HTTP HONEYPOT</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2 col-sm-6">
+                                    <label class="form-label text-cyber-cyan fs-7">Severity</label>
+                                    <select class="form-select cyber-input" id="search-severity">
+                                        <option value="all">ALL LEVELS</option>
+                                        <option value="low">LOW</option>
+                                        <option value="medium">MEDIUM</option>
+                                        <option value="high">HIGH</option>
+                                        <option value="critical">CRITICAL</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3 d-flex align-items-end">
+                                    <button type="submit" class="btn btn-cyber w-100 py-2"><i class="fa-solid fa-crosshairs me-1"></i>HUNT RECORDS</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="row g-4">
+                        <!-- Forensics Table Results -->
+                        <div class="col-lg-8">
+                            <div class="soc-panel">
+                                <div class="panel-header border-bottom border-cyber pb-2 mb-3 d-flex justify-content-between align-items-center">
+                                    <h2><i class="fa-solid fa-magnifying-glass-chart me-2 text-cyber-cyan"></i>SEARCH HITS (<span id="search-total-count">0</span>)</h2>
+                                    <div class="btn-group btn-group-xs">
+                                        <button class="btn btn-xs btn-cyber" id="btn-search-prev" onclick="changeSearchPage(-1)" disabled><i class="fa-solid fa-caret-left"></i></button>
+                                        <button class="btn btn-xs btn-cyber" id="btn-search-next" onclick="changeSearchPage(1)" disabled><i class="fa-solid fa-caret-right"></i></button>
+                                    </div>
+                                </div>
+                                <div class="panel-body table-responsive" style="max-height: 420px;">
+                                    <table class="table table-soc">
+                                        <thead>
+                                            <tr>
+                                                <th>TIMESTAMP</th>
+                                                <th>SERVICE</th>
+                                                <th>IP ADDRESS</th>
+                                                <th>PAYLOAD DATA</th>
+                                                <th>SEVERITY</th>
+                                                <th class="text-end">FORENSICS</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="search-results-rows">
+                                            <tr><td colspan="6" class="text-center text-muted py-5">Enter search parameters above to hunt threats in database logs.</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Dynamic Forensic Timeline -->
+                        <div class="col-lg-4">
+                            <div class="soc-panel">
+                                <div class="panel-header border-bottom border-cyber pb-2 mb-3">
+                                    <h2><i class="fa-solid fa-timeline me-2 text-cyber-green"></i>FORENSIC TIMELINE PATH</h2>
+                                </div>
+                                <div class="panel-body" style="max-height: 420px; overflow-y: auto;">
+                                    <div class="timeline-trail p-2" id="forensics-timeline-container">
+                                        <div class="text-center text-muted py-5">
+                                            <i class="fa-solid fa-network-wired text-cyber-cyan fs-3 me-2 mb-3 d-block"></i>
+                                            Select an attack incident to view sequential forensics path.
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECTION 7: BLACKLIST -->
+                <section class="dashboard-section" id="sec-blacklist">
+                    <div class="row g-4">
+                        <div class="col-lg-5">
+                            <div class="soc-panel">
+                                <div class="panel-header border-bottom border-cyber pb-3 mb-3">
+                                    <h2><i class="fa-solid fa-ban me-2 text-cyber-red"></i>IP FIREWALL BLACKLIST CONTROL</h2>
+                                </div>
+                                <div class="panel-body">
+                                    <form id="blacklist-soc-form" class="row g-3">
+                                        <div class="col-12">
+                                            <label class="form-label text-cyber-cyan">Block target IP address</label>
+                                            <input type="text" class="form-control cyber-input" id="bl-ip-addr" placeholder="e.g., 91.240.10.55" required autocomplete="off">
+                                        </div>
+                                        <div class="col-12">
+                                            <label class="form-label text-cyber-cyan">Justification / Reason</label>
+                                            <input type="text" class="form-control cyber-input" id="bl-ip-reason" placeholder="Brute-forcing ssh login attempts">
+                                        </div>
+                                        <div class="col-12 mt-4">
+                                            <button type="submit" class="btn btn-cyber-danger w-100 py-2"><i class="fa-solid fa-ban me-1"></i>ADD IP BAN</button>
+                                        </div>
+                                    </form>
+                                    <div id="bl-success-msg" class="alert alert-cyber-success d-none mt-3">Attacker IP blacklisted successfully.</div>
+                                    <div id="bl-error-msg" class="alert alert-cyber-danger d-none mt-3">Failed to process blacklist block.</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="col-lg-7">
+                            <div class="soc-panel">
+                                <div class="panel-header border-bottom border-cyber pb-3 mb-3">
+                                    <h2><i class="fa-solid fa-shield-halved me-2 text-cyber-green"></i>ACTIVE HOST FIREWALL BLOCKS</h2>
+                                </div>
+                                <div class="panel-body table-responsive" style="max-height: 400px; overflow-y: auto;">
+                                    <table class="table table-soc">
+                                        <thead>
+                                            <tr>
+                                                <th>IP ADDRESS</th>
+                                                <th>JUSTIFICATION</th>
+                                                <th>BLOCKED TIMESTAMP</th>
+                                                <th class="text-end">ACTION</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="blacklist-soc-rows">
+                                            <!-- Populated via JS -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECTION 8: REPORTS (EXPORT) -->
+                <section class="dashboard-section" id="sec-reports">
+                    <div class="soc-panel">
+                        <div class="panel-header border-bottom border-cyber pb-3 mb-3">
+                            <h2><i class="fa-solid fa-file-invoice me-2 text-cyber-cyan"></i>SOC COMPLIANCE & TELEMETRY REPORTS</h2>
+                            <p class="fs-7 text-muted mb-0">Export logs to standard machine-readable files (JSON/CSV) for SIEM ingest.</p>
+                        </div>
+                        <div class="panel-body">
+                            <div class="row g-4">
+                                <div class="col-md-6">
+                                    <div class="report-box border border-cyber p-4 rounded text-center">
+                                        <i class="fa-solid fa-file-csv fs-1 text-cyber-cyan mb-3"></i>
+                                        <h3>CSV EXPORT FORMAT</h3>
+                                        <p class="fs-7 text-muted mb-4">Best for loading into Microsoft Excel, Splunk, or relational analysis modules.</p>
+                                        <a href="/api/attacks/export/csv" class="btn btn-cyber px-4 py-2"><i class="fa-solid fa-download me-1"></i>Download CSV Logs</a>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="report-box border border-cyber p-4 rounded text-center">
+                                        <i class="fa-solid fa-file-code fs-1 text-cyber-orange mb-3"></i>
+                                        <h3>JSON EXPORT FORMAT</h3>
+                                        <p class="fs-7 text-muted mb-4">Structured key-value datasets ready to ingest into ElasticSearch, Logstash, or SIEM pipelines.</p>
+                                        <a href="/api/attacks/export/json" class="btn btn-cyber px-4 py-2"><i class="fa-solid fa-download me-1"></i>Download JSON Logs</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECTION 9: CONFIGURATION -->
+                <section class="dashboard-section" id="sec-configuration">
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <div class="soc-panel">
+                                <div class="panel-header border-bottom border-cyber pb-3 mb-3">
+                                    <h2><i class="fa-solid fa-gears me-2 text-cyber-cyan"></i>HONEYPOT DECOY GATEWAY SETTINGS</h2>
+                                </div>
+                                <div class="panel-body">
+                                    <table class="table table-soc">
+                                        <tbody>
+                                            <tr><td>SSH Listener Port</td><td class="text-cyber-cyan font-monospace fw-bold">{{ ssh_port }}</td></tr>
+                                            <tr><td>HTTP Listener Port</td><td class="text-cyber-cyan font-monospace fw-bold">{{ http_port }}</td></tr>
+                                            <tr><td>Intelligent Enrichment API</td><td class="text-cyber-green fw-bold">Online (ip-api.com)</td></tr>
+                                            <tr><td>Database Driver</td><td class="text-cyber-cyan font-monospace">sqlite3</td></tr>
+                                            <tr><td>Event Stream Broadcast</td><td class="text-cyber-cyan font-monospace">Server-Sent Events (SSE)</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="soc-panel">
+                                <div class="panel-header border-bottom border-cyber pb-3 mb-3">
+                                    <h2><i class="fa-solid fa-shield-halved me-2 text-cyber-green"></i>SECURITY HARMONIZATION</h2>
+                                </div>
+                                <div class="panel-body">
+                                    <ul class="list-group list-group-soc">
+                                        <li class="list-group-item"><i class="fa-solid fa-check text-cyber-green me-2"></i>Safe Emulation (No command interface opened)</li>
+                                        <li class="list-group-item"><i class="fa-solid fa-check text-cyber-green me-2"></i>Header Sanitization Active (Nosniff, Deny frame options)</li>
+                                        <li class="list-group-item"><i class="fa-solid fa-check text-cyber-green me-2"></i>Real-time SQLite database sync writes</li>
+                                        <li class="list-group-item"><i class="fa-solid fa-check text-cyber-green me-2"></i>Background Threading isolation engine</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                
             </div>
         </div>
-    </main>
+    </div>
 
-    <!-- Footer -->
-    <footer class="footer mt-5 py-4 border-top border-cyber text-center bg-cyber-dark text-muted">
-        <div class="container">
-            <span class="text-cyber-cyan">&copy; 2026 GHOSTTRAP // Threat Intel Decoy Platform. Monitoring Active.</span>
+    <!-- INCIDENT SLIDE-IN DETAIL DRAWER -->
+    <div class="soc-drawer shadow-lg" id="incident-detail-drawer">
+        <div class="drawer-header border-bottom border-cyber p-3 d-flex align-items-center justify-content-between">
+            <h3 class="fs-6 text-cyber-red mb-0"><i class="fa-solid fa-shield-virus me-2"></i>FORENSIC INVESTIGATOR</h3>
+            <button class="btn btn-sm btn-cyber py-0 px-2" onclick="closeDrawer()"><i class="fa-solid fa-xmark"></i></button>
         </div>
-    </footer>
+        <div class="drawer-body p-3 font-monospace" id="drawer-inspect-body">
+            <!-- Populated dynamically via JS -->
+            <div class="text-center text-muted py-5">
+                <i class="fa-solid fa-circle-notch fa-spin me-2"></i>Loading forensic payload details...
+            </div>
+        </div>
+    </div>
 
     <!-- Chart.js CDN -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <!-- Custom Javascript Dashboard Controller -->
+    <!-- Leaflet JS CDN -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Leaflet Heatmap Plugin CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.js"></script>
+    <!-- Custom SOC JavaScript Dashboard Controller -->
     <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
 </body>
 </html>

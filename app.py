@@ -262,6 +262,208 @@ def export_attacks(file_format):
     return jsonify({"error": "Unsupported export format"}), 400
 
 
+# --- ADVANCED SOC FORENSICS API ---
+
+def get_severity(attack, protocol):
+    """Calculates threat severity dynamically based on request indicators."""
+    is_blacklisted = attack.get("is_blacklisted", 0)
+    threat_score = attack.get("threat_score", 0)
+    is_probe = attack.get("is_probe", 0)
+    
+    if is_blacklisted or (threat_score and threat_score >= 100):
+        return "CRITICAL"
+        
+    if protocol.upper() == "SSH":
+        username = attack.get("detail1", "")
+        password = attack.get("detail2", "")
+        if password and password.startswith("PubKey:"):
+            return "LOW"
+        if username in ["root", "admin", "support", "ubuntu", "user"]:
+            return "HIGH" if (threat_score and threat_score > 30) else "MEDIUM"
+        return "MEDIUM"
+    else:
+        path = attack.get("detail2", "")
+        if path:
+            path_lower = path.lower()
+            if "env" in path_lower or "git" in path_lower or "config" in path_lower or "setup" in path_lower or "admin" in path_lower:
+                return "CRITICAL"
+        if is_probe:
+            return "HIGH"
+        return "LOW"
+
+@app.route("/api/attacks/search")
+def search_attacks():
+    """Performs database-driven searching and filtering for Forensic Hunting."""
+    q = request.args.get("q", "").strip()
+    protocol_filter = request.args.get("protocol", "all").upper()
+    severity_filter = request.args.get("severity", "all").upper()
+    limit = request.args.get("limit", 100, type=int)
+    offset = request.args.get("offset", 0, type=int)
+    
+    sql_parts = []
+    params = []
+    
+    if protocol_filter in ["ALL", "SSH"]:
+        sql_parts.append("""
+            SELECT 'SSH' as protocol, s.id, s.timestamp, s.source_ip, s.username as detail1, s.password as detail2, s.client_version as metadata, s.port, 0 as is_probe,
+                   p.country, p.country_code, p.isp, p.threat_score, (b.ip IS NOT NULL) as is_blacklisted
+            FROM ssh_attacks s
+            LEFT JOIN attacker_profiles p ON s.source_ip = p.ip
+            LEFT JOIN ip_blacklist b ON s.source_ip = b.ip
+        """)
+        
+    if protocol_filter in ["ALL", "HTTP"]:
+        sql_parts.append("""
+            SELECT 'HTTP' as protocol, h.id, h.timestamp, h.source_ip, h.method as detail1, h.path as detail2, h.user_agent as metadata, h.port, h.is_probe,
+                   p.country, p.country_code, p.isp, p.threat_score, (b.ip IS NOT NULL) as is_blacklisted
+            FROM http_attacks h
+            LEFT JOIN attacker_profiles p ON h.source_ip = p.ip
+            LEFT JOIN ip_blacklist b ON h.source_ip = b.ip
+        """)
+        
+    union_query = " UNION ALL ".join(sql_parts)
+    outer_sql = f"SELECT * FROM ({union_query}) "
+    where_clauses = []
+    
+    if q:
+        where_clauses.append("(source_ip LIKE ? OR detail1 LIKE ? OR detail2 LIKE ? OR country LIKE ? OR isp LIKE ?)")
+        q_param = f"%{q}%"
+        params.extend([q_param, q_param, q_param, q_param, q_param])
+        
+    if where_clauses:
+        outer_sql += " WHERE " + " AND ".join(where_clauses)
+        
+    outer_sql += " ORDER BY timestamp DESC"
+    
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute(outer_sql, params)
+        rows = [dict(row) for row in cursor.fetchall()]
+        
+    # Dynamically inject severity and filter
+    filtered_rows = []
+    for row in rows:
+        sev = get_severity(row, row["protocol"])
+        row["severity"] = sev
+        if severity_filter == "ALL" or sev == severity_filter:
+            filtered_rows.append(row)
+            
+    total_count = len(filtered_rows)
+    paginated_rows = filtered_rows[offset:offset+limit]
+    
+    return jsonify({
+        "total": total_count,
+        "results": paginated_rows,
+        "limit": limit,
+        "offset": offset
+    })
+
+@app.route("/api/sessions")
+def get_attacker_sessions():
+    """Groups historical logs into individual threat actor sessions."""
+    limit = request.args.get("limit", 50, type=int)
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute("""
+            SELECT p.ip, p.country, p.country_code, p.isp, p.threat_score, p.first_seen, p.last_seen,
+                   (SELECT COUNT(*) FROM ssh_attacks WHERE source_ip = p.ip) as ssh_count,
+                   (SELECT COUNT(*) FROM http_attacks WHERE source_ip = p.ip) as http_count,
+                   (SELECT 1 FROM ip_blacklist WHERE ip = p.ip) as is_blacklisted
+            FROM attacker_profiles p
+            WHERE p.threat_score > 0
+            ORDER BY p.last_seen DESC
+            LIMIT ?
+        """, (limit,))
+        rows = [dict(row) for row in cursor.fetchall()]
+        
+    for r in rows:
+        score = r["threat_score"]
+        total_hits = r["ssh_count"] + r["http_count"]
+        is_bl = r["is_blacklisted"]
+        
+        if is_bl or score >= 100:
+            r["severity"] = "CRITICAL"
+        elif score >= 50 or total_hits > 15:
+            r["severity"] = "HIGH"
+        elif score >= 20 or total_hits > 5:
+            r["severity"] = "MEDIUM"
+        else:
+            r["severity"] = "LOW"
+            
+    return jsonify(rows)
+
+@app.route("/api/attack/<protocol>/<int:attack_id>")
+def get_attack_details(protocol, attack_id):
+    """Retrieves full telemetry, headers, payload, and related logs for the SOC incident drawer."""
+    protocol = protocol.upper()
+    with get_db() as conn:
+        cursor = conn.cursor()
+        
+        if protocol == "SSH":
+            cursor.execute("""
+                SELECT s.*, (b.ip IS NOT NULL) as is_blacklisted 
+                FROM ssh_attacks s 
+                LEFT JOIN ip_blacklist b ON s.source_ip = b.ip
+                WHERE s.id = ?
+            """, (attack_id,))
+            row = cursor.fetchone()
+            if not row:
+                return jsonify({"error": "SSH attack not found"}), 404
+            attack_data = dict(row)
+            attack_data["detail1"] = attack_data["username"]
+            attack_data["detail2"] = attack_data["password"]
+            attack_data["metadata"] = attack_data["client_version"]
+            
+        elif protocol == "HTTP":
+            cursor.execute("""
+                SELECT h.*, (b.ip IS NOT NULL) as is_blacklisted 
+                FROM http_attacks h 
+                LEFT JOIN ip_blacklist b ON h.source_ip = b.ip
+                WHERE h.id = ?
+            """, (attack_id,))
+            row = cursor.fetchone()
+            if not row:
+                return jsonify({"error": "HTTP attack not found"}), 404
+            attack_data = dict(row)
+            for field in ["headers", "query_params"]:
+                if attack_data.get(field):
+                    try:
+                        attack_data[field] = json.loads(attack_data[field])
+                    except Exception:
+                        pass
+            attack_data["detail1"] = attack_data["method"]
+            attack_data["detail2"] = attack_data["path"]
+            attack_data["metadata"] = attack_data["user_agent"]
+        else:
+            return jsonify({"error": "Invalid protocol"}), 400
+            
+        ip = attack_data["source_ip"]
+        cursor.execute("SELECT * FROM attacker_profiles WHERE ip = ?", (ip,))
+        prof_row = cursor.fetchone()
+        profile_data = dict(prof_row) if prof_row else {
+            "ip": ip, "country": "Unknown", "country_code": "XX", "city": "Unknown",
+            "asn": "Unknown", "isp": "Unknown", "latitude": 0.0, "longitude": 0.0,
+            "reverse_dns": "Unknown", "threat_score": 0
+        }
+        attack_data["profile"] = profile_data
+        attack_data["threat_score"] = profile_data["threat_score"]
+        attack_data["severity"] = get_severity(attack_data, protocol)
+        
+        cursor.execute("""
+            SELECT 'SSH' as protocol, timestamp, username as detail1, password as detail2, port
+            FROM ssh_attacks WHERE source_ip = ?
+            UNION ALL
+            SELECT 'HTTP' as protocol, timestamp, method as detail1, path as detail2, port
+            FROM http_attacks WHERE source_ip = ?
+            ORDER BY timestamp DESC
+            LIMIT 5
+        """, (ip, ip))
+        attack_data["related_attacks"] = [dict(r) for r in cursor.fetchall()]
+        
+    return jsonify(attack_data)
+
+
+
 # --- SERVER SENT EVENTS ---
 
 @app.route("/api/stream")
