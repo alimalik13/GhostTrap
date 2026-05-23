@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GhostTrap // Cybersecurity Honeypot Platform</title>
+    <!-- Bootstrap CSS CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Custom Cyberpunk Stylesheet -->
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body>
+    <div class="glow-container"></div>
+    
+    <!-- Navigation / Header -->
+    <header class="navbar navbar-dark sticky-top bg-cyber-dark p-3 border-bottom border-cyber">
+        <div class="container-fluid">
+            <span class="navbar-brand mb-0 h1 logo-glow">
+                <i class="fa-solid fa-spider text-cyber-green me-2"></i>GHOSTTRAP <span class="version-badge">v1.0.0</span>
+            </span>
+            <div class="d-flex align-items-center gap-3">
+                <div class="status-indicator">
+                    <span class="status-dot online"></span>
+                    <span class="status-text">SSH Decoy (Port: {{ ssh_port }})</span>
+                </div>
+                <div class="status-indicator me-3">
+                    <span class="status-dot online"></span>
+                    <span class="status-text">HTTP Decoy (Port: {{ http_port }})</span>
+                </div>
+                <span class="text-cyber-green fw-bold timer-glow" id="live-clock">00:00:00 UTC</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="container-fluid py-4 px-md-5">
+        <!-- Summary Cards Row -->
+        <div class="row g-4 mb-4">
+            <div class="col-md-3">
+                <div class="cyber-card hover-glow">
+                    <div class="card-header-icon text-cyber-red">
+                        <i class="fa-solid fa-radiation"></i>
+                    </div>
+                    <div class="card-content">
+                        <h3>TOTAL ATTACKS</h3>
+                        <p class="counter-val" id="stat-total-attacks">0</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="cyber-card hover-glow">
+                    <div class="card-header-icon text-cyber-cyan">
+                        <i class="fa-solid fa-mask"></i>
+                    </div>
+                    <div class="card-content">
+                        <h3>UNIQUE ATTACKERS</h3>
+                        <p class="counter-val" id="stat-unique-ips">0</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="cyber-card hover-glow">
+                    <div class="card-header-icon text-cyber-green">
+                        <i class="fa-solid fa-globe"></i>
+                    </div>
+                    <div class="card-content">
+                        <h3>TOP COUNTRY</h3>
+                        <p class="counter-val fs-3 mt-2" id="stat-top-country">-</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="cyber-card hover-glow">
+                    <div class="card-header-icon text-cyber-orange">
+                        <i class="fa-solid fa-shield-halved"></i>
+                    </div>
+                    <div class="card-content">
+                        <h3>BLACKLISTED</h3>
+                        <p class="counter-val" id="stat-blacklisted">0</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="row g-4 mb-4">
+            <div class="col-lg-8">
+                <div class="cyber-panel h-100">
+                    <div class="panel-header border-bottom border-cyber pb-3 mb-3 d-flex justify-content-between align-items-center">
+                        <h2 class="panel-title"><i class="fa-solid fa-chart-line me-2 text-cyber-cyan"></i>ATTACK TIMELINE (HOURLY)</h2>
+                        <span class="badge bg-cyber-dark text-cyber-cyan border border-cyber">Real-time telemetry</span>
+                    </div>
+                    <div class="panel-body chart-container" style="position: relative; height: 300px;">
+                        <canvas id="attackTimelineChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="cyber-panel h-100">
+                    <div class="panel-header border-bottom border-cyber pb-3 mb-3">
+                        <h2 class="panel-title"><i class="fa-solid fa-chart-pie me-2 text-cyber-green"></i>PROTOCOL BREAKDOWN</h2>
+                    </div>
+                    <div class="panel-body chart-container" style="position: relative; height: 300px; display: flex; justify-content: center; align-items: center;">
+                        <canvas id="protocolChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Live Feed and Map Row -->
+        <div class="row g-4 mb-4">
+            <!-- Live Feed -->
+            <div class="col-lg-8">
+                <div class="cyber-panel h-100">
+                    <div class="panel-header border-bottom border-cyber pb-3 mb-3 d-flex justify-content-between align-items-center">
+                        <h2 class="panel-title"><i class="fa-solid fa-bolt me-2 text-cyber-red blink"></i>LIVE ATTACK STREAM</h2>
+                        <div class="d-flex gap-2">
+                            <a href="/api/attacks/export/csv" class="btn btn-sm btn-cyber"><i class="fa-solid fa-file-csv me-1"></i>CSV</a>
+                            <a href="/api/attacks/export/json" class="btn btn-sm btn-cyber"><i class="fa-solid fa-file-code me-1"></i>JSON</a>
+                        </div>
+                    </div>
+                    <div class="panel-body table-responsive" style="max-height: 400px; overflow-y: auto;">
+                        <table class="table table-cyber align-middle">
+                            <thead>
+                                <tr>
+                                    <th>TIME</th>
+                                    <th>PROTOCOL</th>
+                                    <th>SOURCE IP</th>
+                                    <th>COUNTRY</th>
+                                    <th>ATTACK TELEMETRY</th>
+                                    <th>PORT</th>
+                                    <th class="text-end">ACTIONS</th>
+                                </tr>
+                            </thead>
+                            <tbody id="live-attack-rows">
+                                <!-- Appended dynamically via SSE / Javascript -->
+                                <tr id="no-attacks-placeholder">
+                                    <td colspan="7" class="text-center py-5 text-muted">
+                                        <i class="fa-solid fa-circle-notch fa-spin me-2"></i>Waiting for incoming traffic on ports {{ ssh_port }} and {{ http_port }}...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Top threats list -->
+            <div class="col-lg-4">
+                <div class="cyber-panel h-100">
+                    <div class="panel-header border-bottom border-cyber pb-3 mb-3">
+                        <h2 class="panel-title"><i class="fa-solid fa-skull-crossbones me-2 text-cyber-orange"></i>TOP THREAT IP PROFILES</h2>
+                    </div>
+                    <div class="panel-body" style="max-height: 400px; overflow-y: auto;">
+                        <ul class="list-group list-group-cyber" id="top-threat-list">
+                            <!-- Populated dynamically -->
+                            <li class="list-group-item text-center text-muted">Loading profiles...</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Details Row (Top Usernames, Passwords, Endpoints) -->
+        <div class="row g-4 mb-4">
+            <!-- Top Usernames -->
+            <div class="col-md-4">
+                <div class="cyber-panel">
+                    <div class="panel-header border-bottom border-cyber pb-3 mb-3">
+                        <h2 class="panel-title"><i class="fa-solid fa-user-secret me-2 text-cyber-green"></i>TOP ATTEMPTED USERNAME BANNER</h2>
+                    </div>
+                    <div class="panel-body" style="height: 320px; overflow-y: auto;">
+                        <table class="table table-cyber align-middle table-sm">
+                            <thead>
+                                <tr>
+                                    <th>USERNAME</th>
+                                    <th class="text-end">ATTEMPTS</th>
+                                </tr>
+                            </thead>
+                            <tbody id="top-usernames-rows">
+                                <tr><td colspan="2" class="text-center text-muted">No SSH logs yet.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <!-- Top Passwords -->
+            <div class="col-md-4">
+                <div class="cyber-panel">
+                    <div class="panel-header border-bottom border-cyber pb-3 mb-3">
+                        <h2 class="panel-title"><i class="fa-solid fa-key me-2 text-cyber-red"></i>TOP ATTEMPTED PASSWORDS</h2>
+                    </div>
+                    <div class="panel-body" style="height: 320px; overflow-y: auto;">
+                        <table class="table table-cyber align-middle table-sm">
+                            <thead>
+                                <tr>
+                                    <th>PASSWORD</th>
+                                    <th class="text-end">ATTEMPTS</th>
+                                </tr>
+                            </thead>
+                            <tbody id="top-passwords-rows">
+                                <tr><td colspan="2" class="text-center text-muted">No SSH credentials yet.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <!-- Top HTTP Endpoints -->
+            <div class="col-md-4">
+                <div class="cyber-panel">
+                    <div class="panel-header border-bottom border-cyber pb-3 mb-3">
+                        <h2 class="panel-title"><i class="fa-solid fa-spider me-2 text-cyber-orange"></i>TOP TARGETED ENDPOINTS</h2>
+                    </div>
+                    <div class="panel-body" style="height: 320px; overflow-y: auto;">
+                        <table class="table table-cyber align-middle table-sm">
+                            <thead>
+                                <tr>
+                                    <th>PATH</th>
+                                    <th class="text-end">HITS</th>
+                                </tr>
+                            </thead>
+                            <tbody id="top-paths-rows">
+                                <tr><td colspan="2" class="text-center text-muted">No HTTP probes yet.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- IP Blacklist Row -->
+        <div class="row g-4">
+            <div class="col-lg-6">
+                <div class="cyber-panel">
+                    <div class="panel-header border-bottom border-cyber pb-3 mb-3">
+                        <h2 class="panel-title"><i class="fa-solid fa-ban me-2 text-cyber-orange"></i>IP BLACKLIST CONTROL PANEL</h2>
+                    </div>
+                    <div class="panel-body">
+                        <form id="blacklist-form" class="row g-3 align-items-end mb-4">
+                            <div class="col-md-6">
+                                <label for="blacklist-ip" class="form-label text-cyber-cyan">IP Address to Block</label>
+                                <input type="text" class="form-control cyber-input" id="blacklist-ip" placeholder="e.g. 192.168.1.50" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="blacklist-reason" class="form-label text-cyber-cyan">Reason</label>
+                                <input type="text" class="form-control cyber-input" id="blacklist-reason" placeholder="Suspicious SSH probes">
+                            </div>
+                            <div class="col-md-2">
+                                <button type="submit" class="btn btn-cyber-danger w-100">BLOCK</button>
+                            </div>
+                        </form>
+                        <div id="blacklist-success-alert" class="alert alert-cyber-success d-none mb-3">IP blocked successfully!</div>
+                        <div id="blacklist-error-alert" class="alert alert-cyber-danger d-none mb-3">Error blocking IP address.</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-6">
+                <div class="cyber-panel">
+                    <div class="panel-header border-bottom border-cyber pb-3 mb-3">
+                        <h2 class="panel-title"><i class="fa-solid fa-shield me-2 text-cyber-green"></i>ACTIVE IP BLOCKLIST</h2>
+                    </div>
+                    <div class="panel-body" style="max-height: 200px; overflow-y: auto;">
+                        <table class="table table-cyber align-middle table-sm">
+                            <thead>
+                                <tr>
+                                    <th>IP ADDRESS</th>
+                                    <th>REASON</th>
+                                    <th>BLOCKED AT</th>
+                                    <th class="text-end">ACTION</th>
+                                </tr>
+                            </thead>
+                            <tbody id="blacklist-rows">
+                                <!-- Populated dynamically -->
+                                <tr id="no-blacklist-placeholder"><td colspan="4" class="text-center text-muted">No IPs currently blacklisted.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer mt-5 py-4 border-top border-cyber text-center bg-cyber-dark text-muted">
+        <div class="container">
+            <span class="text-cyber-cyan">&copy; 2026 GHOSTTRAP // Threat Intel Decoy Platform. Monitoring Active.</span>
+        </div>
+    </footer>
+
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Custom Javascript Dashboard Controller -->
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+GHOSTTRAP HOW TO RUN
+====================
+
+Follow these instructions to boot and test the GhostTrap honeypot platform.
+
+---
+
+A. METHOD 1: DIRECT RUN (LOCAL PYTHON)
+--------------------------------------
+
+1. Install Python 3.8+ if you haven't already.
+2. Open a terminal in the GhostTrap project directory.
+3. (Recommended) Create and activate a Python virtual environment:
+   Windows:
+     python -m venv venv
+     venv\Scripts\activate
+   Linux/macOS:
+     python3 -m venv venv
+     source venv/bin/activate
+
+4. Install the required Python packages:
+   pip install -r requirements.txt
+
+5. Configure settings in the `.env` file (if you want to change ports or database files).
+   Default settings are:
+   - SSH Port: 2222
+   - HTTP Port: 8080
+   - Dashboard Port: 5000
+
+6. Run the main server:
+   python app.py
+
+7. Open your web browser and navigate to:
+   http://127.0.0.1:5000
+
+---
+
+B. METHOD 2: CONTAINERIZED RUN (DOCKER)
+---------------------------------------
+
+Make sure Docker and Docker Compose are installed on your host system.
+
+1. Build and run the services in the background:
+   docker-compose up --build -d
+
+2. Verify that the container is running:
+   docker ps
+
+3. View live logs:
+   docker-compose logs -f
+
+4. Stop the container services:
+   docker-compose down
+
+---
+
+C. VERIFICATION AND TESTING INSTRUCTIONS
+----------------------------------------
+
+Once GhostTrap is running, open a new terminal window to execute test connections.
+
+1. Verify HTTP Honeypot:
+   Run standard HTTP curl request tools:
+   - Normal page hit:
+     curl http://127.0.0.1:8080/
+   - Trigger a Scanner Probe log flag:
+     curl http://127.0.0.1:8080/wp-admin/
+   - Try posting credentials on HTTP:
+     curl -X POST -d "log=admin&pwd=hunter2" http://127.0.0.1:8080/wp-login.php
+   - Check if you see these attempts appear instantly on the live stream at http://127.0.0.1:5000!
+
+2. Verify SSH Honeypot:
+   Attempt to connect using ssh:
+   - Connect to Port 2222:
+     ssh -p 2222 testuser@127.0.0.1
+   - Enter a dummy password (e.g. "password123") when prompted.
+   - Authentication will fail, which is correct (the honeypot refuses entries).
+   - Check the dashboard at http://127.0.0.1:5000 to verify that "testuser" and "password123" were captured and logged, and that the IP geolocation enrichment lookup successfully queried in the background.

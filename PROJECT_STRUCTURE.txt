@@ -1,0 +1,31 @@
+GhostTrap Project Structure
+===========================
+
+GhostTrap/
+├── database/
+│   └── db.py                 # SQLite database initialization, schemas, log writers, threat score updates
+├── enrichment/
+│   └── ip_enricher.py        # IP geoip/ASN/ISP intelligence enrichment with DB caching & reverse DNS lookups
+├── honeypots/
+│   ├── ssh_honeypot.py       # Multi-threaded Paramiko SSH daemon simulating OpenSSH, capturing login inputs
+│   └── http_honeypot.py      # Threaded HTTP honeypot serving simulated WordPress, Admin, and Nginx-style 404 pages
+├── static/
+│   ├── css/
+│   │   └── style.css         # Dark cyberpunk styling system, dashboard layouts, glow animations
+│   ├── js/
+│   │   └── dashboard.js      # Main AJAX charts scheduler, manual blacklist controllers, SSE stream decoder
+│   └── img/
+│       └── dashboard_preview.png  # Visual preview of the dark cybersecurity dashboard
+├── templates/
+│   ├── dashboard.html        # Telemetry panel containers, live attack table feed, control panel bindings
+│   └── ip_detail.html        # Attacker profile analysis, Leaflet map location tracker, chronicle timeline
+├── utils/
+│   └── logger.py             # Custom logs generator routing logs to standard output and ghosttrap.log
+├── .env                      # Configuration parameters: ports, logging levels, key toggles
+├── .gitignore                # Git exclusion directives for caches, logs, databases, and key variables
+├── app.py                    # Main controller, stats aggregation endpoints, live SSE publisher, threads supervisor
+├── Dockerfile                # Docker build template
+├── docker-compose.yml        # Docker compose services config
+├── requirements.txt          # Python dependency manifests
+├── HOW_TO_RUN.txt            # Instruction manual for running locally, verifying, and testing
+└── DETAIL_OF_PROJECT.txt     # In-depth architectural detail document for recruiters

@@ -1,0 +1,50 @@
+GHOSTTRAP DETAILED ARCHITECTURAL DOCUMENTATION
+==============================================
+
+Welcome to the technical specification of GhostTrap. This document highlights the engineering design decisions, security posture, and concurrency models used to build the platform.
+
+---
+
+1. ARCHITECTURAL OVERVIEW & MODULES
+------------------------------------
+
+GhostTrap follows a clean, modular design centered around a shared SQLite database:
+
+- app.py (Main Controller): Initializes the database, starts background listener threads for the HTTP and SSH honeypots, and executes the Flask web server.
+- database/db.py (Data Layer): Utilizes thread-safe SQLite connection contexts. Incorporates the SQLite "ON CONFLICT" UPSERT pattern to track IP threat levels dynamically.
+- honeypots/ssh_honeypot.py (SSH Decoy): Leverages the Paramiko library to negotiate SSH handshakes, advertise Ubuntu-themed server versions, record authentication attempts, and close sessions by returning AUTH_FAILED.
+- honeypots/http_honeypot.py (HTTP Decoy): Inherits from Python's socket-based HTTPServer. It manually decodes TCP payload body segments to capture POST logins and matches routes against common URL scanners.
+- enrichment/ip_enricher.py (Intel Enrichment): Resolves country, city, ASN, ISP, and reverse DNS records. Employs database profile lookups to avoid external API rate-limiting blocks.
+
+---
+
+2. CONCURRENCY & THREAD-SAFETY MODEL
+------------------------------------
+
+Python's Global Interpreter Lock (GIL) is highly efficient at handling I/O bound tasks like socket listeners:
+
+- Parallel Threads: The SSH and HTTP honeypots are run as background daemon threads. A new socket thread is spawned for each incoming client TCP handshake.
+- Thread-Safe Database: SQLite by default forbids cross-thread queries unless initialized with the 'check_same_thread=False' parameter. To prevent race conditions and lock timeouts, database connections are managed via a python Context Manager contextlib block, which guarantees a fresh database connection is established, compiled, and closed per thread.
+- Thread-Safe Event Broadcasting: Real-time SSE updates are dispatched via Python's built-in `queue.Queue`. The Queue is inherently thread-safe due to internal threading lock structures. When a honeypot logs an attack, it calls registered callback references, pushing data to SSE queues.
+
+---
+
+3. SECURITY HARDENING & SANDBOXING
+----------------------------------
+
+To qualify as a production-grade honeypot, GhostTrap guarantees no host vulnerability exposures:
+
+- SSH Honeypot Isolation: The Paramiko connection handler always intercepts auth queries at the ServerInterface level and returns paramiko.AUTH_FAILED. Because authentication never succeeds, Paramiko never processes channel shell requests or remote execution subsystems. The attacker never receives a terminal command prompt.
+- HTTP Request Sanitization: The HTTP handler reads POST payload bodies manually and never compiles, interprets, or evaluates query inputs. This prevents SQL injection or Remote Code Execution (RCE) on the honeypot host.
+- Decoy Page Safeguards: GhostTrap does not serve realistic-looking fake .env files or dummy database passwords that could be leaked or misused. Sensitive file requests (such as `/.env` or `/config.json`) are safely answered with static Nginx-styled 404 responses.
+- Sandbox Headers: The HTTP engine injects HTTP hardening headers (`X-Content-Type-Options`, `X-Frame-Options`, and `X-XSS-Protection`) in all HTML responses.
+
+---
+
+4. IP INTELLIGENCE & CACHING PIPELINE
+-------------------------------------
+
+To prevent honeypot latency:
+- Async Enrichment: When a new request lands, the handler immediately logs the IP and launches the IP-API web query asynchronously. The honeypot session finishes and closes without waiting for DNS or geo-location API replies.
+- DB caching: If a previously logged IP address scans the server again, the IP enrichment processor detects its record in the `attacker_profiles` database and skips the API lookup, avoiding external network bottlenecks.
+- Local Network Bypass: Attacker IPs belonging to private LAN ranges (like `127.0.0.1` or `192.168.*`) are identified and resolved locally, preventing API error logs.

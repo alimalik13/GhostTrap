@@ -1,0 +1,362 @@
+/* --- GHOSTTRAP BRANDING STYLE SYSTEM --- */
+
+:root {
+    --bg-main: #060b13;
+    --bg-panel: #0d1527;
+    --bg-panel-hover: #121d33;
+    --border-cyber: #1e335a;
+    --text-primary: #f8fafc;
+    --text-muted: #64748b;
+    
+    /* Neon Cyber Colors */
+    --cyber-green: #00ff88;
+    --cyber-green-glow: rgba(0, 255, 136, 0.35);
+    --cyber-cyan: #00f0ff;
+    --cyber-cyan-glow: rgba(0, 240, 255, 0.35);
+    --cyber-red: #ff0055;
+    --cyber-red-glow: rgba(255, 0, 85, 0.35);
+    --cyber-orange: #ffaa00;
+    --cyber-orange-glow: rgba(255, 170, 0, 0.35);
+    --cyber-yellow: #eab308;
+}
+
+body {
+    background-color: var(--bg-main);
+    color: var(--text-primary);
+    font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+}
+
+/* Ambient Backdrop Glow */
+.glow-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    pointer-events: none;
+    z-index: -1;
+    background: radial-gradient(circle at 10% 20%, rgba(0, 240, 255, 0.03) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(255, 0, 85, 0.03) 0%, transparent 40%);
+}
+
+/* Header Styling */
+.bg-cyber-dark {
+    background-color: var(--bg-panel);
+}
+
+.border-cyber {
+    border-color: var(--border-cyber) !important;
+}
+
+.logo-glow {
+    font-family: 'Share Tech Mono', monospace;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--text-primary);
+    text-shadow: 0 0 10px var(--cyber-cyan-glow);
+}
+
+.version-badge {
+    font-size: 0.65rem;
+    font-weight: 400;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background-color: #0f1a30;
+    border: 1px solid var(--border-cyber);
+    color: var(--cyber-cyan);
+    vertical-align: middle;
+}
+
+/* Live timer and status */
+.timer-glow {
+    font-family: 'Share Tech Mono', monospace;
+    letter-spacing: 1px;
+    text-shadow: 0 0 8px var(--cyber-green-glow);
+}
+
+.status-indicator {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+
+.status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
+.status-dot.online {
+    background-color: var(--cyber-green);
+    box-shadow: 0 0 8px var(--cyber-green);
+}
+
+/* Cyber Summary Cards */
+.cyber-card {
+    background-color: var(--bg-panel);
+    border: 1px solid var(--border-cyber);
+    border-radius: 8px;
+    padding: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    position: relative;
+    overflow: hidden;
+}
+
+.cyber-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    width: 3px;
+    background-color: transparent;
+}
+
+.cyber-card:hover {
+    transform: translateY(-3px);
+    border-color: #2b4980;
+}
+
+/* Color thematic glow boundaries */
+.cyber-card:hover .text-cyber-red, .cyber-card:hover::before {
+    text-shadow: 0 0 10px var(--cyber-red-glow);
+}
+
+.cyber-card .card-header-icon {
+    font-size: 2.25rem;
+    width: 60px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #0f192d;
+    border-radius: 6px;
+    border: 1px solid #1a2a49;
+}
+
+.cyber-card .card-content h3 {
+    margin: 0;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    color: var(--text-muted);
+}
+
+.cyber-card .counter-val {
+    margin: 0;
+    font-size: 2.25rem;
+    font-weight: 700;
+    font-family: 'Share Tech Mono', monospace;
+}
+
+/* Cyber Panels (Boxes) */
+.cyber-panel {
+    background-color: var(--bg-panel);
+    border: 1px solid var(--border-cyber);
+    border-radius: 8px;
+    padding: 1.5rem;
+}
+
+.panel-title {
+    font-size: 1.1rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+    margin: 0;
+}
+
+/* Buttons */
+.btn-cyber {
+    background-color: #0f192d;
+    border: 1px solid var(--border-cyber);
+    color: var(--cyber-cyan);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.85rem;
+    transition: all 0.2s ease;
+}
+
+.btn-cyber:hover {
+    background-color: var(--cyber-cyan);
+    color: #000;
+    box-shadow: 0 0 10px var(--cyber-cyan-glow);
+    border-color: var(--cyber-cyan);
+}
+
+.btn-cyber-danger {
+    background-color: rgba(255, 0, 85, 0.1);
+    border: 1px solid var(--cyber-red);
+    color: var(--cyber-red);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.85rem;
+    transition: all 0.2s ease;
+}
+
+.btn-cyber-danger:hover {
+    background-color: var(--cyber-red);
+    color: #fff;
+    box-shadow: 0 0 10px var(--cyber-red-glow);
+}
+
+.btn-cyber-success {
+    background-color: rgba(0, 255, 136, 0.1);
+    border: 1px solid var(--cyber-green);
+    color: var(--cyber-green);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.85rem;
+    transition: all 0.2s ease;
+}
+
+.btn-cyber-success:hover {
+    background-color: var(--cyber-green);
+    color: #000;
+    box-shadow: 0 0 10px var(--cyber-green-glow);
+}
+
+/* Inputs */
+.cyber-input {
+    background-color: #060b13;
+    border: 1px solid var(--border-cyber);
+    color: var(--text-primary);
+}
+
+.cyber-input:focus {
+    background-color: #060b13;
+    border-color: var(--cyber-cyan);
+    box-shadow: 0 0 8px var(--cyber-cyan-glow);
+    color: var(--text-primary);
+}
+
+/* Tables */
+.table-cyber {
+    --bs-table-bg: transparent;
+    --bs-table-color: var(--text-primary);
+    --bs-table-border-color: #13223f;
+    font-size: 0.9rem;
+}
+
+.table-cyber th {
+    font-family: 'Share Tech Mono', monospace;
+    font-weight: 600;
+    color: var(--text-muted);
+    letter-spacing: 1px;
+    border-bottom: 2px solid var(--border-cyber);
+}
+
+.table-cyber td {
+    padding: 12px 8px;
+    border-bottom: 1px solid #13223f;
+}
+
+.table-cyber tr:hover td {
+    background-color: rgba(30, 51, 90, 0.15) !important;
+}
+
+/* List Groups */
+.list-group-cyber .list-group-item {
+    background-color: transparent;
+    border: 1px solid #13223f;
+    color: var(--text-primary);
+    margin-bottom: 8px;
+    border-radius: 6px;
+    transition: background-color 0.2s;
+}
+
+.list-group-cyber .list-group-item:hover {
+    background-color: rgba(30, 51, 90, 0.15);
+    border-color: var(--border-cyber);
+}
+
+/* Utilities / Text Highlights */
+.text-cyber-green { color: var(--cyber-green); }
+.text-cyber-cyan { color: var(--cyber-cyan); }
+.text-cyber-red { color: var(--cyber-red); }
+.text-cyber-orange { color: var(--cyber-orange); }
+
+/* Custom Alerts */
+.alert-cyber-success {
+    background-color: rgba(0, 255, 136, 0.1);
+    border: 1px solid var(--cyber-green);
+    color: var(--cyber-green);
+}
+
+.alert-cyber-danger {
+    background-color: rgba(255, 0, 85, 0.1);
+    border: 1px solid var(--cyber-red);
+    color: var(--cyber-red);
+}
+
+/* Pulse / Animation utilities */
+.blink {
+    animation: blinker 1.5s linear infinite;
+}
+
+@keyframes blinker {
+    50% { opacity: 0.3; }
+}
+
+.new-row-highlight {
+    animation: new-row-glow 2.5s ease-out;
+}
+
+@keyframes new-row-glow {
+    0% { background-color: rgba(255, 0, 85, 0.25); }
+    100% { background-color: transparent; }
+}
+
+/* Timeline Custom component */
+.timeline-container {
+    padding-left: 10px;
+}
+
+.timeline-item {
+    position: relative;
+    border-left: 2px solid var(--border-cyber) !important;
+}
+
+.timeline-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    left: -7px;
+    top: 5px;
+    box-shadow: 0 0 6px currentcolor;
+}
+
+.bg-cyber-darker {
+    background-color: #080d1a;
+}
+
+.cyber-border {
+    border: 1px solid #13223f;
+}
+
+/* Scrollbar Customization */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--bg-main);
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--border-cyber);
+    border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--cyber-cyan);
+}
+
+/* Chart margins */
+.chart-container canvas {
+    max-height: 100%;
+}
